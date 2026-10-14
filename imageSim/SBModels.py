@@ -1,5 +1,7 @@
-import SBProfiles
-from pointSource import PixelizedModel as PM, GaussianModel as GM
+# import SBProfiles
+# from pointSource import PixelizedModel as PM, GaussianModel as GM
+import imageSim.SBProfiles as SBProfiles
+from imageSim.pointSource import PixelizedModel as PM, GaussianModel as GM
 from math import pi
 
 def cnts2mag(cnts,zp):
@@ -15,11 +17,12 @@ class SBModel:
     def __init__(self,name,pars,convolve=0):
         if 'amp' not in pars.keys():
             pars['amp'] = 1.
-        self.keys = pars.keys()
-        self.keys.sort()
+        # self.keys = pars.keys()
+        # self.keys.sort()
+        self.keys = sorted(pars.keys()) # NH: python 2 -> 3
         if self.keys not in self._SBkeys:
             import sys
-            print 'Not all (or too many) parameters were defined!'
+            print('Not all (or too many) parameters were defined!')
             sys.exit()
         self._baseProfile.__init__(self)
         self.vmap = {}
@@ -111,10 +114,12 @@ class PointSource(GM,PM):
             const = {}
         if var is None:
             var = {}
-        keys = var.keys()+const.keys()
-        keys.sort()
+        # keys = var.keys()+const.keys()
+        # keys.sort()
+        keys = sorted(var.keys()+const.keys(s)) # NH: python 2 -> 3
         if keys!=['amp','x','y']:
-            print "Not all parameters defined!",keys
+            print("Not all parameters defined!")
+            print(keys)
             df
         self.keys = keys
         self.values = {}
@@ -132,7 +137,7 @@ class PointSource(GM,PM):
             self.ispix = True
         self.setValues()
         self.name = name
-        self.convolve = None 
+        self.convolve = None
 
     def __setattr__(self,key,value):
         if key=='logamp':
@@ -165,4 +170,3 @@ class PointSource(GM,PM):
         for key in self.vmap:
             self.values[self.vmap[key]] = pars[key]
         self.setValues()
-

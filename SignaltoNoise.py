@@ -74,17 +74,20 @@ class S2N():
                     SNr[band]=0
 
 
-            self.bestband[src],dummy = max(SNr.iteritems(), key=lambda x:x[1])
-            
+            # self.bestband[src],dummy = max(SNr.iteritems(), key=lambda x:x[1])
+
+            self.bestband[src],dummy = max(SNr.items(), key=lambda x:x[1]) #  NH: python 2 -> 3
+
+
             self.passfail[src]=False
             try:
                 if self.SN[src][self.bestband[src]][2]>min(SNcutB) and \
                    self.SN[src][self.bestband[src]][1]>max(SNcutB):
                     self.passfail[src]=True
                     ltype=1
-            except IndexError: 
+            except IndexError:
                 pass
-                
+
 
             try:
                 #print self.SN[src][self.bestband[src]][0],SNcutA,self.mag[src],magcut,self.resolved[src][self.bestband[src]]
@@ -92,7 +95,7 @@ class S2N():
                    (self.mag[src]>magcut) and self.resolved[src][self.bestband[src]]:
                     self.passfail[src]=True
                     ltype=2
-            except IndexError: 
+            except IndexError:
                 pass
 
             if  self.SeeingTest(src,self.bestband[src]) ==False:
@@ -105,12 +108,14 @@ class S2N():
         return self.mag,self.msrc,self.SN,self.bestband,self.passfail
 
 #===========================================================================
-    def RingFinderSN(self,bands=["g_SDSS","i_SDSS"],repair=True,mode="crossconvolve",SNcutA=15,magcut=3,SNcutB=[10,8],runringfinder=False,mustbeseen=False):
+    # cweb_bands = ['JWST_NIRCam_F115W', 'JWST_NIRCam_F150W', 'JWST_NIRCam_F277W', 'JWST_NIRCam_F444W']
+
+    def RingFinderSN(self, bands=["JWST_NIRCam_F115W","JWST_NIRCam_F444W"], repair=True,mode="crossconvolve",SNcutA=15,magcut=3,SNcutB=[10,8],runringfinder=False,mustbeseen=False):
         self.rfpf={}
         for src in self.sourcenumbers:
             self.SNRF[src]=[0]
             self.rfpf[src]=False
-        try: 
+        try:
             if self.seeing[bands[0]]==0:
                 return self.rfpf,self.SNRF
         except KeyError:
@@ -118,7 +123,7 @@ class S2N():
         try:
             if self.seeing[bands[1]]==0:
                 return self.rfpf,self.SNRF
-        except KeyError:     
+        except KeyError:
             return self.rfpf,self.SNRF
         if mode=="crossconvolve":
             seeing=(self.seeing[bands[1]]**2+self.seeing[bands[0]]**2)**.5
@@ -159,8 +164,8 @@ class S2N():
         self.S=(sB**2+(alpha*sR)**2)**.5
         self.fakeResidual[0]["RF"]=self.D
         for src in self.sourcenumbers:
-            self.SNRF[src]=self.SNfunc(self.convolvedsrc[src]["g_SDSS"]-alpha*self.convolvedsrc[src]["i_SDSS"],self.S)
-            d=self.convolvedsrc[src]["g_SDSS"]-alpha*self.convolvedsrc[src]["i_SDSS"]
+            self.SNRF[src]=self.SNfunc(self.convolvedsrc[src]["JWST_NIRCam_F115W"]-alpha*self.convolvedsrc[src]["JWST_NIRCam_F444W"],self.S)
+            d=self.convolvedsrc[src]["JWST_NIRCam_F115W"]-alpha*self.convolvedsrc[src]["JWST_NIRCam_F444W"]
             d+=(numpy.random.randn(self.side,self.side)*(self.S))
             self.fakeResidual[src]["RF"]=d
             if self.mag[src]*self.rs[src]>(seeing/self.pixelsize):
@@ -181,14 +186,14 @@ class S2N():
                     self.rfpf[src]=True
             except IndexError: pass
             if self.SeeingTest(src,"RF")==False:
-                self.rfpf[src]=False       
+                self.rfpf[src]=False
                 self.passfail[src]=False
 
             if runringfinder:
                 import RingFinder
                 RF=RingFinder.RingFinder(B,R,sB,sR,self.pixelsize,
-                                         self.zeromagcounts["g_SDSS"],
-                                         self.zeromagcounts["i_SDSS"])
+                                         self.zeromagcounts["JWST_NIRCam_F115W"],
+                                         self.zeromagcounts["JWST_NIRCam_F444W"])
                 RFo=RF.ringfind()
                 self.D=RF.D*1
                 return RFo,self.rfpf,self.SNRF

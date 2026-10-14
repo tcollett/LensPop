@@ -1,27 +1,10 @@
 from __init__ import *
-import cPickle
-import pyfits
+import pickle
 import sys,os
 import pylab as plt
 import glob
 
-params = {
-   'axes.labelsize': 14,
-   'text.fontsize': 14,
-   'legend.fontsize': 10,
-   'xtick.labelsize': 10,
-   'ytick.labelsize': 10,
-   'text.usetex': False,
-    'figure.figsize': [6, 4]
-   }
-plt.rcParams.update(params)
-
-sourcepops=["lsst"]
-
-experiment="Euclid"
-#experiment="CFHT"
-#experiment="LSST"
-#experiment="DES"
+sourcepops=["jaguar"]
 
 if len(sys.argv)>1:
     experiment=sys.argv[1]
@@ -43,9 +26,8 @@ elif experiment=="LSST":
     surveystoread+=["LSSTa"]
 else:
     surveystoread=[str(experiment)]
-    experiment=experiment[:-1]
+    # experiment=experiment[:-1]
 
-    
 for survey in surveystoread:
   for sourcepop in sourcepops:
     if survey[-2]=="a":
@@ -56,10 +38,13 @@ for survey in surveystoread:
         surveyname=survey[:-1]+"_optimal_coadd"
     else:
         surveyname=survey
-    filename="%s_%s_lists.pkl"%(survey,sourcepop)
-    lensparsfile="lenses_%s.txt"%survey
-    f=open(lensparsfile,"w")
-    print 
+
+    filename = "{}_{}_lists.pkl".format(survey, sourcepop)
+
+    lensparsfile = "lenses_{}.txt".format(survey)
+
+    f = open(lensparsfile,"w")
+    # print
     #os.system("rm %s"%filename) #this line resets the read-in
     bl={}
     zs={}
@@ -70,7 +55,7 @@ for survey in surveystoread:
     ms={}
     mag={}
     weights={}
-    for key in ["resolved","rfpf"]:
+    for key in ["resolved", "rfpf"]:
         bl[key]=[]
         zs[key]=[]
         rs[key]=[]
@@ -81,7 +66,7 @@ for survey in surveystoread:
         mag[key]=[]
         rs[key]=[]
         weights[key]=[]
-       
+
     if experiment=="CFHT":
       frac=42000.*1./150.
       bands=["g_SDSS","r_SDSS","i_SDSS"]
@@ -93,7 +78,7 @@ for survey in surveystoread:
     elif experiment=="Euclid":
       frac=42000.*1./15000.
       bands=["VIS"]
-                
+
     elif experiment=="DES":
       frac=42000.*1./5000.
       bands=["g_SDSS","r_SDSS","i_SDSS"]
@@ -102,23 +87,31 @@ for survey in surveystoread:
       frac=42000.*1./20000.
       bands=["g_SDSS","r_SDSS","i_SDSS"]
 
+    elif experiment=="COSMOS-Web":
+        frac=41253.*1./0.54
+        bands=['JWST_NIRCam_F115W', 'JWST_NIRCam_F150W', 'JWST_NIRCam_F277W', 'JWST_NIRCam_F444W']
 
-    filelist=glob.glob("LensStats/%s_%s_Lens_stats_*.pkl"%(experiment,sourcepop))
+    filelist=glob.glob("LensStats/{}_{}_Lens_stats_*.pkl".format(experiment,sourcepop))
 
     chunki=0
     ilist=[]
-    print survey
+    # print survey
+    print('running {}'.format(survey))
     for chunk in filelist:
-        print chunki
+        # print chunki
+        # print(chunki)
         chunki+=1
         f2=open(chunk,"rb")
-        fracsky,sspl=cPickle.load(f2)
+        # fracsky,sspl=cPickle.load(f2)
+        fracsky,sspl=pickle.load(f2)
         fract=frac*fracsky
         f2.close()
         I=0
+        # print(sspl[1])
+        f.write('# zl zs b sigmav ql rl ml115 ml150 ml277 ml444 xs ys qs ps rs ms115 SNR115 ms150 SNR150 ms277 SNR277 ms444 SNR444\n')
         for i in sspl.keys():
-            if i in ilist:  
-                continue 
+            if i in ilist:
+                continue
             else:
                 try:
                     sspl[i]["seeing"][survey]
@@ -129,21 +122,22 @@ for survey in surveystoread:
                 f.write("%.2f "%sspl[i]["b"][1])
                 f.write("%.2f "%sspl[i]["sigl"])
                 f.write("%.2f "%sspl[i]["ql"])
-                f.write("%.2f "%sspl[i]["rl"]["g_SDSS"])
+                f.write("%.2f "%sspl[i]["rl"]['average'])
                 for band in bands:
                     f.write("%.2f "%sspl[i]["ml"][band])
-                f.write("%.2f "%sspl[i]["rl"]["g_SDSS"])
+                # f.write("%.2f "%sspl[i]["rl"]["g_SDSS"])
                 f.write("%.2f "%sspl[i]["xs"][1])
                 f.write("%.2f "%sspl[i]["ys"][1])
                 f.write("%.2f "%sspl[i]["qs"][1])
                 f.write("%.2f "%sspl[i]["ps"][1])
                 f.write("%.2f "%sspl[i]["rs"][1])
-                f.write("%.2f "%sspl[i]["mag"][1])
+                # f.write("%.2f "%sspl[i]["mag"][1])
                 for band in bands:
-                    f.write("%.2f "%sspl[i]["seeing"][survey][band])
+                    f.write("%.2f "%sspl[i]["ms"][1][band])
+                    # f.write("%.2f "%sspl[i]["seeing"][survey][band])
                     f.write("%.2f "%sspl[i]["SN"][survey][1][band][0])
-                if survey!="Euclid":
-                    f.write("%.2f "%sspl[i]["rfsn"][survey][1][0])
+                # if survey!="Euclid":
+                    # f.write("%.2f "%sspl[i]["rfsn"][survey][1][0])
                 f.write("\n")
 
 
@@ -156,7 +150,7 @@ for survey in surveystoread:
                     #print sspl[i]["mag"][1]*sspl[i]["rs"][1],
                     try:
                         (sspl[i]["b"][1]**2-sspl[i]["rs"][1]**2)**0.5
-                    except FloatingPointError: print 0
+                    except FloatingPointError: print(0)
                 except KeyError:
                   pass
                 try:
@@ -164,7 +158,7 @@ for survey in surveystoread:
                     bb=sspl[i]["bestband"][survey][1]
                     if sspl[i]["mag"][1]<3:continue
                     if sspl[i]["SN"][survey][1][bb][0]<20:continue
-                    
+
                     bl["resolved"].append(sspl[i]["b"][1])
                     weights["resolved"].append(1./fract)
                     zs["resolved"].append(sspl[i]["zs"][1])
@@ -173,7 +167,7 @@ for survey in surveystoread:
                     sigl["resolved"].append(sspl[i]["sigl"])
                     ql["resolved"].append(sspl[i]["ql"])
                     mag["resolved"].append(sspl[i]["mag"][1])
-                    ms["resolved"].append(sspl[i]["ms"][1]["g_SDSS"])
+                    #ms["resolved"].append(sspl[i]["ms"][1]["g_SDSS"])
 
                     if sspl[i]["rfpf"][survey][1]:
                         if sspl[i]["rfsn"][survey][1][0]<20:continue
@@ -186,14 +180,16 @@ for survey in surveystoread:
                             if sspl[i]["ml"]["i_SDSS"]>22:continue
 
                         bl["rfpf"].append(sspl[i]["b"][1])
+                        # print(sspl[i]["b"][1])
                         weights["rfpf"].append(1./fract)
                         zs["rfpf"].append(sspl[i]["zs"][1])
                         rs["rfpf"].append(sspl[i]["rs"][1])
                         zl["rfpf"].append(sspl[i]["zl"])
                         sigl["rfpf"].append(sspl[i]["sigl"])
+                        # print(sspl[i]["sigl"])
                         ql["rfpf"].append(sspl[i]["ql"])
                         mag["rfpf"].append(sspl[i]["mag"][1])
-                        ms["rfpf"].append(sspl[i]["ms"][1]["g_SDSS"])
+                        #ms["rfpf"].append(sspl[i]["ms"][1]["g_SDSS"])
 
 
                 except KeyError:
@@ -209,24 +205,13 @@ for survey in surveystoread:
     else:
         surveyname=survey
 
-    print survey, "will find",
-    print numpy.sum(numpy.array(weights["resolved"]).ravel()),
-    print "lenses assuming poisson limited galaxy subtraction in all bands, or",
-    print numpy.sum(numpy.array(weights["rfpf"]).ravel()), 
-    print "lenses in the g-i difference images"
+    nlenses = numpy.sum(numpy.array(weights["resolved"]).ravel())
+    nlenses_gi = numpy.sum(numpy.array(weights["rfpf"]).ravel())
+
+    print('{} will find {} lenses assuming Poisson limited galaxy subtraction in all bands.'.format(survey, nlenses))
+
+    print('{} will find {} lenses assuming Poisson limited galaxy subtraction in the F115W-F444W difference images.'.format(survey, nlenses_gi))
 
     f=open(filename,"wb")
-    cPickle.dump([weights,bl,zs,rs,ms,zl,sigl,ql,mag],f,2)
+    pickle.dump([weights, bl, zs, rs, ms, zl, sigl, ql, mag], f, 2)
     f.close()
-
-
-
-bson=numpy.array([2.66,1.24,1.27,2.39,1.41,1.27,1.00,1.3,1.0,1.19,1.22,1.36,1.76,1.19,1.29,1.56,1.04,0.85,1.10,1.23,1.16,0.93,1.03,1.4,0.74,1.21,1.14,1.74,2.03,1.23,2.55,1.05,1.51,4.36,0.94,0.93,3.11,1.79,0.96,1.40,1.3,0.81,1.95,1.66,1.55,1.07,1.06,1.38,0.52,2.16,1.40,1.44])
-plt.hist(bson,bins=numpy.linspace(0,3,16),weights=bson*0+220./len(bson),fc="grey",alpha=0.6)
-a,b=numpy.histogram(bl["rfpf"],bins=numpy.linspace(0,3,31),weights=weights["rfpf"])
-a*=2#double for finer bins
-plt.plot(b[:-1]+(b[1]-b[0])/2.,a,c="k",lw=3,ls="dashed")
-plt.xlabel(r"$\Theta_\mathrm{E}$ (arcsec)")
-plt.ylabel(r"Lenses per $\Theta_\mathrm{E}$ bin")
-plt.tight_layout()
-plt.show()
